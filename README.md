@@ -1,4 +1,4 @@
-# Madresa Burhaniyah Dallas – Library
+# Al Madrasa tul Burhaniyah Dallas – Library
 
 A small Django app for checking library books in and out. One record per
 physical book (its barcode sticker), shelf locations, and a loan history that
@@ -99,6 +99,7 @@ library/
   tests.py
 templates/admin/        dashboard + checkout/checkin templates
 data/library_data.xlsx  the original spreadsheet
+static/img/              logo, sidebar emblem and favicon
 deploy/                 gunicorn, nginx, backup script
 ```
 

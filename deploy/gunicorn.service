@@ -1,15 +1,17 @@
 # /etc/systemd/system/madresa-library.service
 [Unit]
-Description=Madresa Library (Django via Gunicorn)
+Description=Al Madrasa tul Burhaniyah Dallas Library (Django via Gunicorn)
 After=network.target postgresql.service
 
 [Service]
 User=ubuntu
 Group=www-data
+RuntimeDirectory=madresa-library
+UMask=007
 WorkingDirectory=/srv/madresa-library
 EnvironmentFile=/srv/madresa-library/.env
 ExecStart=/srv/madresa-library/.venv/bin/gunicorn config.wsgi:application \
-    --bind unix:/run/madresa-library.sock \
+    --bind unix:/run/madresa-library/gunicorn.sock \
     --workers 3 \
     --timeout 60
 Restart=always

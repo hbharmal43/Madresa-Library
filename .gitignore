@@ -8,3 +8,8 @@ media/
 .venv/
 venv/
 .DS_Store
+.pem
+# Private keys
+*.pem
+*.key
+backups/

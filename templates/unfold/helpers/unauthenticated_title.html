@@ -1,0 +1,12 @@
+{% load i18n static %}
+
+<div class="border-b border-base-200 mb-8 pb-6 text-center dark:border-base-800">
+    <img src="{% static 'img/logo.png' %}" alt="Al Madrasa tul Burhaniyah Dallas" class="mx-auto mb-4 h-40 w-auto rounded-default">
+    <h1 class="font-semibold">
+        {% if subtitle %}
+            <span class="block text-font-important-light dark:text-font-important-dark">{{ subtitle }} </span>
+        {% endif %}
+
+        <span class="block font-semibold text-primary-600 tracking-tight text-xl dark:text-primary-500">{{ title }}</span>
+    </h1>
+</div>

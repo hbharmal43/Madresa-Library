@@ -1,5 +1,5 @@
 """
-Django settings for the Madresa Library check-in / check-out system.
+Django settings for the Al Madrasa tul Burhaniyah Dallas library check-in / check-out system.
 
 Everything environment-specific is read from environment variables (or a .env
 file next to manage.py). See .env.example for the full list.
@@ -96,6 +96,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     # Compressed but not manifest-hashed: no collectstatic needed to run tests,
@@ -120,14 +121,23 @@ LIBRARY_LOAN_DAY_CHOICES = [7, 14, 21, 30]
 # ---------------------------------------------------------------------------
 # Unfold admin theme
 # ---------------------------------------------------------------------------
+from django.templatetags.static import static  # noqa: E402
 from django.urls import reverse_lazy  # noqa: E402
 from django.utils.translation import gettext_lazy as _  # noqa: E402
 
 UNFOLD = {
-    "SITE_TITLE": "Madresa Library",
-    "SITE_HEADER": "Madresa Burhaniyah Dallas",
-    "SITE_SUBHEADER": "Library",
-    "SITE_SYMBOL": "menu_book",
+    "SITE_TITLE": "Al Madrasa tul Burhaniyah Dallas",
+    "SITE_HEADER": "Al Madrasa tul Burhaniyah",
+    "SITE_SUBHEADER": "Dallas · Library",
+    "SITE_ICON": lambda request: static("img/logo-mark.png"),
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "64x64",
+            "type": "image/png",
+            "href": lambda request: static("img/favicon.png"),
+        },
+    ],
     "SITE_URL": None,
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": False,

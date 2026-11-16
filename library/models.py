@@ -143,7 +143,7 @@ class LoanQuerySet(models.QuerySet):
 
 
 class Grade(models.TextChoices):
-    """Madresa class names with the matching school grade."""
+    """Madrasa class names with the matching school grade."""
 
     ATFAAL = "PK", "Atfaal (Pre-K)"
     IBTEDAYAH = "K", "Ibtedayah (Kindergarten)"
