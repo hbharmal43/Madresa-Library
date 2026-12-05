@@ -13,3 +13,4 @@ venv/
 *.pem
 *.key
 backups/
+.playwright-mcp/

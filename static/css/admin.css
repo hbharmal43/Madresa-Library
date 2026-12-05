@@ -1,0 +1,44 @@
+/* Fixes on top of Unfold's prebuilt styles. Unfold only ships the Tailwind
+   classes it uses itself, so a few classes in our own templates had no effect. */
+
+/* Dark mode: tell the browser, so native widgets (dropdown lists, scrollbars,
+   date pickers) are drawn dark too. */
+html.dark { color-scheme: dark; }
+
+/* Dropdown option lists: give options their own colours, otherwise light text
+   is drawn on the browser's white popup and can't be read. */
+select option,
+select optgroup {
+    background-color: #fff;
+    color: var(--color-base-900, #111827);
+}
+html.dark select option,
+html.dark select optgroup {
+    background-color: var(--color-base-900, #111827);
+    color: var(--color-base-100, #f3f4f6);
+}
+
+/* Scanned-book summary on the check-out page */
+.lib-book-box {
+    border: 1px solid var(--color-base-200, #e5e7eb);
+    background-color: var(--color-base-50, #f9fafb);
+}
+html.dark .lib-book-box {
+    border-color: var(--color-base-700, #374151);
+    background-color: var(--color-base-800, #1f2937);
+}
+
+/* Divider lines between list rows (dashboard tables, side lists) */
+.lib-divided > * + * {
+    border-top: 1px solid var(--color-base-200, #e5e7eb);
+}
+html.dark .lib-divided > * + * {
+    border-top-color: var(--color-base-800, #1f2937);
+}
+
+/* "still out" on the dashboard */
+.lib-warn { color: #ea580c; }
+html.dark .lib-warn { color: #fb923c; }
+
+/* Shelf dropdown in the Books list was squeezed to "Sel..." */
+#result_list select[name$="-shelf"] { min-width: 6.5rem; }

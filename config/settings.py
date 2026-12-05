@@ -139,6 +139,7 @@ UNFOLD = {
         },
     ],
     "SITE_URL": None,
+    "STYLES": [lambda request: static("css/admin.css")],
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": False,
     "DASHBOARD_CALLBACK": "library.dashboard.dashboard_callback",
