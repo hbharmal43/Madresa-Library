@@ -10,14 +10,20 @@
 {% block content %}
 <div class="flex flex-col gap-6">
 
+    {% if checkout_url or checkin_url %}
     <div class="flex flex-wrap gap-3">
+        {% if checkout_url %}
         {% component "unfold/components/button.html" with href=checkout_url icon="output" size="lg" %}
             Check out a book
         {% endcomponent %}
+        {% endif %}
+        {% if checkin_url %}
         {% component "unfold/components/button.html" with href=checkin_url icon="input" size="lg" variant="default" %}
             Check in a book
         {% endcomponent %}
+        {% endif %}
     </div>
+    {% endif %}
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {% for stat in stats %}
@@ -28,6 +34,7 @@
         {% endfor %}
     </div>
 
+    {% if can_view_loans %}
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {% component "unfold/components/card.html" with title="Overdue" %}
             {% if overdue_loans %}
@@ -46,7 +53,7 @@
                     </tbody>
                 </table>
             {% else %}
-                <p class="text-sm">No overdue books. 🎉</p>
+                <p class="text-sm">No overdue books.</p>
             {% endif %}
         {% endcomponent %}
 
@@ -93,5 +100,6 @@
             <p class="text-sm">No loans yet. Import the spreadsheet, then check out the first book.</p>
         {% endif %}
     {% endcomponent %}
+    {% endif %}
 </div>
 {% endblock %}

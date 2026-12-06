@@ -245,3 +245,95 @@ class AdminPagesTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(Book.objects.filter(barcode="999").exists())
+
+
+class BrowseOnlyUserTests(TestCase):
+    """A student login: staff, with nothing but 'Can view book'."""
+
+    def setUp(self):
+        from io import BytesIO
+
+        from django.contrib.auth.models import Permission
+        from openpyxl import load_workbook
+
+        self._load = lambda response: load_workbook(BytesIO(response.content)).active
+        self.student = User.objects.create_user("student", password="x", is_staff=True)
+        self.student.user_permissions.add(Permission.objects.get(codename="view_book"))
+        self.client.force_login(self.student)
+        self.book = make_book(shelf=Shelf.objects.create(code="A1"))
+        self.loan = checkout(book=self.book, borrower_name="Zainab Secret", borrower_phone="555-0199")
+
+    def test_dashboard_hides_circulation_and_borrowers(self):
+        response = self.client.get(reverse("admin:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Books in library")
+        self.assertNotContains(response, "Zainab Secret")
+        self.assertNotContains(response, "Check out a book")
+        self.assertNotContains(response, "Check in a book")
+        self.assertNotContains(response, "Recent activity")
+        self.assertNotContains(response, reverse("admin:library_checkout"))
+        self.assertNotContains(response, reverse("admin:library_checkin"))
+        self.assertNotContains(response, reverse("admin:library_loan_changelist"))
+        self.assertNotContains(response, reverse("admin:library_shelf_changelist"))
+        self.assertNotContains(response, reverse("admin:library_category_changelist"))
+        self.assertContains(response, reverse("admin:library_book_changelist"))
+
+    def test_book_list_is_read_only_without_borrowers(self):
+        response = self.client.get(reverse("admin:library_book_changelist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.book.title)
+        self.assertNotContains(response, "Zainab Secret")
+        self.assertNotContains(response, "Borrowed by")
+        self.assertNotContains(response, "mark_removed")
+        self.assertNotContains(response, "mark_lost")
+        self.assertNotContains(response, "checkin-row")
+        self.assertNotContains(response, "checkout-row")
+
+    def test_book_detail_hides_loan_history(self):
+        response = self.client.get(reverse("admin:library_book_change", args=[self.book.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Zainab Secret")
+        self.assertNotContains(response, "555-0199")
+
+    def test_row_checkin_is_refused(self):
+        response = self.client.get(reverse("admin:library_book_row_checkin", args=[self.book.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.loan.refresh_from_db()
+        self.assertIsNone(self.loan.returned_at)
+
+    def test_bulk_status_actions_are_refused(self):
+        other = make_book(barcode="1", title="Other")
+        for name in ("mark_removed", "mark_lost", "mark_available"):
+            self.client.post(
+                reverse("admin:library_book_changelist"),
+                {"action": name, "_selected_action": [other.pk]},
+                follow=True,
+            )
+        other.refresh_from_db()
+        self.assertEqual(other.status, Book.Status.AVAILABLE)
+
+    def test_circulation_pages_are_refused(self):
+        for name in ("admin:library_checkout", "admin:library_checkin", "admin:library_loan_changelist"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+
+    def test_export_leaves_out_borrowers(self):
+        response = self.client.get(reverse("admin:library_book_export_all_xlsx"))
+        self.assertEqual(response.status_code, 200)
+        rows = list(self._load(response).iter_rows(values_only=True))
+        self.assertEqual(rows[0][-1], "Status")
+        self.assertNotIn("Zainab Secret", [cell for row in rows for cell in row])
+
+    def test_librarian_still_sees_everything(self):
+        librarian = User.objects.create_user("lib", password="x", is_staff=True)
+        librarian.groups.add(Group.objects.get(name="Librarian"))
+        self.client.force_login(librarian)
+        response = self.client.get(reverse("admin:index"))
+        for text in ("Check out a book", "Check in a book", "Recent activity", "Zainab Secret"):
+            self.assertContains(response, text)
+        self.assertContains(response, reverse("admin:library_shelf_changelist"))
+        response = self.client.get(reverse("admin:library_book_changelist"))
+        for text in ("Zainab Secret", "mark_removed", "checkin-row"):
+            self.assertContains(response, text)
+        rows = list(self._load(self.client.get(reverse("admin:library_book_export_all_xlsx"))).iter_rows(values_only=True))
+        self.assertEqual(rows[0][-1], "Due date")
+        self.assertIn("Zainab Secret", rows[1])

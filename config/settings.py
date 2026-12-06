@@ -125,6 +125,12 @@ from django.templatetags.static import static  # noqa: E402
 from django.urls import reverse_lazy  # noqa: E402
 from django.utils.translation import gettext_lazy as _  # noqa: E402
 
+
+def _has_perm(perm):
+    """Sidebar items are only shown to users who can actually open them."""
+    return lambda request: request.user.has_perm(perm)
+
+
 UNFOLD = {
     "SITE_TITLE": "Al Madrasa tul Burhaniyah Dallas",
     "SITE_HEADER": "Al Madrasa tul Burhaniyah",
@@ -175,16 +181,19 @@ UNFOLD = {
                         "title": _("Check out"),
                         "icon": "output",
                         "link": reverse_lazy("admin:library_checkout"),
+                        "permission": _has_perm("library.add_loan"),
                     },
                     {
                         "title": _("Check in"),
                         "icon": "input",
                         "link": reverse_lazy("admin:library_checkin"),
+                        "permission": _has_perm("library.change_loan"),
                     },
                     {
                         "title": _("Loans"),
                         "icon": "receipt_long",
                         "link": reverse_lazy("admin:library_loan_changelist"),
+                        "permission": _has_perm("library.view_loan"),
                     },
                 ],
             },
@@ -196,16 +205,19 @@ UNFOLD = {
                         "title": _("Books"),
                         "icon": "book_2",
                         "link": reverse_lazy("admin:library_book_changelist"),
+                        "permission": _has_perm("library.view_book"),
                     },
                     {
                         "title": _("Shelves"),
                         "icon": "shelves",
                         "link": reverse_lazy("admin:library_shelf_changelist"),
+                        "permission": _has_perm("library.view_shelf"),
                     },
                     {
                         "title": _("Categories"),
                         "icon": "label",
                         "link": reverse_lazy("admin:library_category_changelist"),
+                        "permission": _has_perm("library.view_category"),
                     },
                 ],
             },

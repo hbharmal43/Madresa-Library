@@ -22,11 +22,18 @@ HEADERS = [
 ]
 
 
-def books_to_xlsx_response(queryset, filename: str | None = None) -> HttpResponse:
+BORROWER_COLUMNS = 3  # "Borrowed by", "Class", "Due date"
+
+
+def books_to_xlsx_response(
+    queryset, filename: str | None = None, include_borrowers: bool = True
+) -> HttpResponse:
+    """`include_borrowers=False` leaves out the loan columns (for browse-only users)."""
+    columns = len(HEADERS) if include_borrowers else len(HEADERS) - BORROWER_COLUMNS
     wb = Workbook()
     ws = wb.active
     ws.title = "Library"
-    ws.append(HEADERS)
+    ws.append(HEADERS[:columns])
     for cell in ws[1]:
         cell.font = Font(bold=True)
     ws.freeze_panes = "A2"
@@ -35,10 +42,11 @@ def books_to_xlsx_response(queryset, filename: str | None = None) -> HttpRespons
     open_loans = {}
     from .models import Loan
 
-    for loan in Loan.objects.open().filter(book__in=queryset).only(
-        "book_id", "borrower_name", "borrower_grade", "due_date"
-    ):
-        open_loans[loan.book_id] = loan
+    if include_borrowers:
+        for loan in Loan.objects.open().filter(book__in=queryset).only(
+            "book_id", "borrower_name", "borrower_grade", "due_date"
+        ):
+            open_loans[loan.book_id] = loan
 
     for book in queryset:
         loan = open_loans.get(book.pk)
@@ -54,11 +62,11 @@ def books_to_xlsx_response(queryset, filename: str | None = None) -> HttpRespons
                 loan.borrower_name if loan else "",
                 loan.get_borrower_grade_display() if loan and loan.borrower_grade else "",
                 loan.due_date.isoformat() if loan else "",
-            ]
+            ][:columns]
         )
 
     widths = [12, 40, 20, 36, 32, 8, 12, 24, 22, 12]
-    for i, width in enumerate(widths, start=1):
+    for i, width in enumerate(widths[:columns], start=1):
         ws.column_dimensions[get_column_letter(i)].width = width
 
     buffer = BytesIO()

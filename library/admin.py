@@ -143,8 +143,17 @@ class BookAdmin(ModelAdmin):
         qs = super().get_queryset(request).select_related("category", "shelf")
         return qs
 
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if not request.user.has_perm("library.view_loan"):
+            # Borrower names are loan data; browse-only users just see the status.
+            columns = tuple(c for c in columns if c != "borrowed_by")
+        return columns
+
     def get_changelist_instance(self, request):
         cl = super().get_changelist_instance(request)
+        if not request.user.has_perm("library.view_loan"):
+            return cl
         # Attach open loans in one query so the "Borrowed by" column is cheap.
         books = list(cl.result_list)
         loans = Loan.objects.open().filter(book__in=books)
@@ -159,13 +168,13 @@ class BookAdmin(ModelAdmin):
         return request.user.is_superuser
 
     # --- row actions ------------------------------------------------------
-    @action(description="Check out", icon="output", url_path="checkout-row")
+    @action(description="Check out", icon="output", url_path="checkout-row", permissions=["library.add_loan"])
     def row_checkout(self, request, object_id):
         book = Book.objects.get(pk=object_id)
         url = reverse("admin:library_checkout")
         return _redirect(f"{url}?barcode={book.barcode}")
 
-    @action(description="Check in", icon="input", url_path="checkin-row")
+    @action(description="Check in", icon="input", url_path="checkin-row", permissions=["library.change_loan"])
     def row_checkin(self, request, object_id):
         book = Book.objects.get(pk=object_id)
         try:
@@ -178,21 +187,28 @@ class BookAdmin(ModelAdmin):
     # --- bulk actions -----------------------------------------------------
     @action(description="Export all books to Excel", icon="download", url_path="export-xlsx")
     def export_all_xlsx(self, request):
-        return books_to_xlsx_response(Book.objects.all())
+        return books_to_xlsx_response(
+            Book.objects.all(),
+            include_borrowers=request.user.has_perm("library.view_loan"),
+        )
 
     @admin.action(description="Export selected books to Excel")
     def export_selected_xlsx(self, request, queryset):
-        return books_to_xlsx_response(queryset, filename="library-selected.xlsx")
+        return books_to_xlsx_response(
+            queryset,
+            filename="library-selected.xlsx",
+            include_borrowers=request.user.has_perm("library.view_loan"),
+        )
 
-    @admin.action(description="Mark selected as available")
+    @admin.action(description="Mark selected as available", permissions=["change"])
     def mark_available(self, request, queryset):
         self._bulk_status(request, queryset, Book.Status.AVAILABLE, "marked available")
 
-    @admin.action(description="Mark selected as lost")
+    @admin.action(description="Mark selected as lost", permissions=["change"])
     def mark_lost(self, request, queryset):
         self._bulk_status(request, queryset, Book.Status.LOST, "marked lost")
 
-    @admin.action(description="Remove selected from library")
+    @admin.action(description="Remove selected from library", permissions=["change"])
     def mark_removed(self, request, queryset):
         self._bulk_status(request, queryset, Book.Status.REMOVED, "removed (history is kept)")
 
@@ -269,13 +285,13 @@ class LoanAdmin(ModelAdmin):
             return "Overdue"
         return "Out"
 
-    @action(description="Check in", icon="input", url_path="checkin-row")
+    @action(description="Check in", icon="input", url_path="checkin-row", permissions=["library.change_loan"])
     def row_checkin(self, request, object_id):
-        loan = Loan.objects.select_related("book").get(pk=object_id)
+        loan =Loan.objects.select_related("book").get(pk=object_id)
         self._do_checkin(request, loan)
         return _redirect(reverse("admin:library_loan_changelist"))
 
-    @action(description="Check in", icon="input", url_path="checkin", variant=ActionVariant.PRIMARY)
+    @action(description="Check in", icon="input", url_path="checkin", variant=ActionVariant.PRIMARY, permissions=["library.change_loan"])
     def detail_checkin(self, request, object_id):
         loan = Loan.objects.select_related("book").get(pk=object_id)
         self._do_checkin(request, loan)
