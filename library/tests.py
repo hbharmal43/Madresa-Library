@@ -316,12 +316,17 @@ class BrowseOnlyUserTests(TestCase):
         for name in ("admin:library_checkout", "admin:library_checkin", "admin:library_loan_changelist"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
 
-    def test_export_leaves_out_borrowers(self):
+    def test_export_is_hidden_and_refused(self):
+        response = self.client.get(reverse("admin:library_book_changelist"))
+        self.assertNotContains(response, "Export all books to Excel")
+        self.assertNotContains(response, "export_selected_xlsx")
         response = self.client.get(reverse("admin:library_book_export_all_xlsx"))
-        self.assertEqual(response.status_code, 200)
-        rows = list(self._load(response).iter_rows(values_only=True))
-        self.assertEqual(rows[0][-1], "Status")
-        self.assertNotIn("Zainab Secret", [cell for row in rows for cell in row])
+        self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            reverse("admin:library_book_changelist"),
+            {"action": "export_selected_xlsx", "_selected_action": [self.book.pk]},
+        )
+        self.assertNotIn("spreadsheetml", response.get("Content-Type", ""))
 
     def test_librarian_still_sees_everything(self):
         librarian = User.objects.create_user("lib", password="x", is_staff=True)
@@ -332,7 +337,7 @@ class BrowseOnlyUserTests(TestCase):
             self.assertContains(response, text)
         self.assertContains(response, reverse("admin:library_shelf_changelist"))
         response = self.client.get(reverse("admin:library_book_changelist"))
-        for text in ("Zainab Secret", "mark_removed", "checkin-row"):
+        for text in ("Zainab Secret", "mark_removed", "checkin-row", "Export all books to Excel", "export_selected_xlsx"):
             self.assertContains(response, text)
         rows = list(self._load(self.client.get(reverse("admin:library_book_export_all_xlsx"))).iter_rows(values_only=True))
         self.assertEqual(rows[0][-1], "Due date")

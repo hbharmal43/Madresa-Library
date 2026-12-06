@@ -185,14 +185,14 @@ class BookAdmin(ModelAdmin):
         return _redirect(reverse("admin:library_book_changelist"))
 
     # --- bulk actions -----------------------------------------------------
-    @action(description="Export all books to Excel", icon="download", url_path="export-xlsx")
+    @action(description="Export all books to Excel", icon="download", url_path="export-xlsx", permissions=["change"])
     def export_all_xlsx(self, request):
         return books_to_xlsx_response(
             Book.objects.all(),
             include_borrowers=request.user.has_perm("library.view_loan"),
         )
 
-    @admin.action(description="Export selected books to Excel")
+    @admin.action(description="Export selected books to Excel", permissions=["change"])
     def export_selected_xlsx(self, request, queryset):
         return books_to_xlsx_response(
             queryset,
